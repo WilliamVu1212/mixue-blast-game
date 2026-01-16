@@ -4,7 +4,7 @@
  */
 
 class Board {
-    constructor(scene) {
+    constructor(scene, initialMoves = CONSTANTS.GAME.INITIAL_MOVES) {
         this.scene = scene;
         this.rows = CONSTANTS.GRID.ROWS;
         this.cols = CONSTANTS.GRID.COLS;
@@ -31,7 +31,7 @@ class Board {
 
         // Score
         this.score = 0;
-        this.moves = CONSTANTS.GAME.INITIAL_MOVES;
+        this.moves = initialMoves;
     }
 
     /**
@@ -462,7 +462,7 @@ class Board {
 
         this.cascadeCount++;
 
-        // Tính điểm với combo multiplier
+        // Tính điểm với combo multiplier (enhanced)
         let baseScore = MatchFinder.calculateMatchScore(matches);
         let multiplier = 1.0;
 
@@ -470,12 +470,17 @@ class Board {
             case 1: multiplier = CONSTANTS.COMBO.CASCADE_1; break;
             case 2: multiplier = CONSTANTS.COMBO.CASCADE_2; break;
             case 3: multiplier = CONSTANTS.COMBO.CASCADE_3; break;
-            default: multiplier = CONSTANTS.COMBO.CASCADE_4_PLUS; break;
+            case 4: multiplier = CONSTANTS.COMBO.CASCADE_4; break;
+            case 5: multiplier = CONSTANTS.COMBO.CASCADE_5; break;
+            default: multiplier = CONSTANTS.COMBO.CASCADE_6_PLUS; break;
         }
 
         const scoreGain = Math.floor(baseScore * multiplier);
         this.score += scoreGain;
         this.scene.events.emit('scoreChanged', this.score);
+
+        // Emit combo event for UI meter
+        this.scene.events.emit('comboChanged', this.cascadeCount, multiplier);
 
         // Hiển thị combo text nếu cascade > 1
         if (this.cascadeCount > 1) {
@@ -484,6 +489,12 @@ class Board {
                 this.soundManager.play('sfx_combo');
             }
             this.showComboText(this.cascadeCount, multiplier);
+
+            // Screen shake for high combos (4+)
+            if (this.cascadeCount >= 4 && this.scene.cameras && this.scene.cameras.main) {
+                const shakeIntensity = Math.min(0.005 + (this.cascadeCount - 3) * 0.002, 0.015);
+                this.scene.cameras.main.shake(200, shakeIntensity);
+            }
         } else {
             // Play match sound for regular matches
             if (this.soundManager) {

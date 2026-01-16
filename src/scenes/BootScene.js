@@ -23,6 +23,17 @@ class BootScene extends Phaser.Scene {
         this.load.image('powerup_cone', 'assets/images/tiles/powerup_cone.png');
         this.load.image('powerup_boba', 'assets/images/tiles/powerup_boba.png');
 
+        // Load background music (royalty-free from opengameart.org via CDN)
+        // Menu BGM: Calm, relaxing tune
+        this.load.audio('bgm_menu', [
+            'https://opengameart.org/sites/default/files/audio_preview/Puzzle-Game_Looping.ogg.mp3'
+        ]);
+
+        // Game BGM: Upbeat, energetic puzzle music
+        this.load.audio('bgm_game', [
+            'https://opengameart.org/sites/default/files/audio_preview/Puzzle-Game-3_Looping.ogg.mp3'
+        ]);
+
         // Event listeners cho loading progress
         this.load.on('progress', (value) => {
             this.progressBar.clear();

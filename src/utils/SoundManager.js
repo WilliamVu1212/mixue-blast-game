@@ -422,84 +422,245 @@ class SoundManager {
     }
 
     /**
-     * Start background music - DISABLED (procedural BGM was too annoying)
-     * To add real BGM, load audio files and uncomment the playBGM logic
+     * Start background music using Phaser's audio system or enhanced procedural fallback
      */
     playBGM(key) {
-        // BGM disabled - procedural ambient sound was causing headaches
-        // To enable: load actual .mp3 files and use Phaser's sound system instead
+        if (this.isMuted) return;
+
+        // Stop any currently playing BGM
+        this.stopBGM();
+
         this.bgmKey = key;
-        // Do nothing - no droning sounds
+
+        // Check if audio is loaded in Phaser's cache
+        if (this.scene.cache.audio.exists(key)) {
+            try {
+                this.bgm = this.scene.sound.add(key, {
+                    loop: true,
+                    volume: this.bgmVolume
+                });
+                this.bgm.play();
+                console.log(`🎵 Playing BGM: ${key}`);
+                return;
+            } catch (e) {
+                console.warn('Failed to play BGM:', e);
+            }
+        }
+
+        // Fallback: Enhanced procedural music
+        console.log(`🎶 Starting procedural BGM: ${key}`);
+        this.startProceduralBGM(key);
     }
 
-
     /**
-     * Create procedural BGM
+     * Enhanced procedural BGM with melody
      */
-    startBGMLoop(key) {
+    startProceduralBGM(key) {
+        // Menu: No music (was causing annoying droning)
+        if (key === 'bgm_menu') {
+            console.log('🔇 Menu BGM disabled (no droning)');
+            return;
+        }
+
+        if (!this.audioContext) {
+            this.ensureContext();
+            if (!this.audioContext) return;
+        }
+
         const ctx = this.audioContext;
 
-        // Create a simple ambient pad
+        // Master gain for BGM
         this.bgmGain = ctx.createGain();
-        this.bgmGain.gain.value = this.bgmVolume;
+        this.bgmGain.gain.value = this.bgmVolume * 0.5;
         this.bgmGain.connect(ctx.destination);
 
         this.bgmOscillators = [];
 
-        // Base frequencies for ambient pad
-        const baseFreqs = key === 'bgm_menu'
-            ? [130.81, 196, 261.63] // C3, G3, C4 (calm)
-            : [164.81, 246.94, 329.63]; // E3, B3, E4 (upbeat)
+        // Game music - use upbeat for timer, chill for level mode
+        // Check current game mode from the scene if available
+        const gameMode = this.scene?.gameMode || 'level';
+        console.log(`🎵 Game Mode detected: "${gameMode}" - Playing ${gameMode === 'timer' ? '🌴 Tropical Vibes' : 'cheerful melody'}`);
 
-        baseFreqs.forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+        if (gameMode === 'timer') {
+            this.playTimerMusic(ctx); // Urgent tick-tock + heartbeat
+        } else {
+            this.playLevelMusic(ctx); // Cheerful xylophone
+        }
+    }
 
-            osc.type = 'sine';
-            osc.frequency.value = freq;
+    /**
+     * Timer Mode music - TROPICAL VIBES 🌴
+     * Marimba-style melody with island rhythm - cheerful and fun!
+     */
+    playTimerMusic(ctx) {
+        // Marimba-style tropical melody in D Major
+        const tropicalMelody = [
+            587.33, 659.25, 739.99, 880,    // D5-E5-F#5-A5 (ascending)
+            739.99, 659.25, 587.33, 493.88, // F#5-E5-D5-B4 (descending)
+            659.25, 739.99, 880, 987.77,    // E5-F#5-A5-B5 (bounce high)
+            880, 739.99, 659.25, 587.33     // A5-F#5-E5-D5 (smooth ending)
+        ];
+        let noteIndex = 0;
 
-            // Gentle pulsing
-            gain.gain.value = 0.15;
+        // Main marimba-like voice (warm sine wave)
+        const marimbaOsc = ctx.createOscillator();
+        const marimbaGain = ctx.createGain();
 
-            osc.connect(gain);
-            gain.connect(this.bgmGain);
+        marimbaOsc.type = 'sine';
+        marimbaOsc.frequency.value = tropicalMelody[0];
+        marimbaGain.gain.value = 0;
 
-            osc.start();
-            this.bgmOscillators.push({ osc, gain });
+        marimbaOsc.connect(marimbaGain);
+        marimbaGain.connect(this.bgmGain);
+        marimbaOsc.start();
 
-            // LFO for gentle movement
-            const lfo = ctx.createOscillator();
-            const lfoGain = ctx.createGain();
-            lfo.frequency.value = 0.1 + i * 0.05;
-            lfoGain.gain.value = 0.05;
-            lfo.connect(lfoGain);
-            lfoGain.connect(gain.gain);
-            lfo.start();
-            this.bgmOscillators.push({ osc: lfo, gain: lfoGain });
-        });
+        this.bgmOscillators.push({ osc: marimbaOsc, gain: marimbaGain });
 
-        this.bgm = true;
+        // High sparkle for that tropical shimmer
+        const sparkleOsc = ctx.createOscillator();
+        const sparkleGain = ctx.createGain();
+
+        sparkleOsc.type = 'sine';
+        sparkleOsc.frequency.value = tropicalMelody[0] * 2; // Octave above
+        sparkleGain.gain.value = 0;
+
+        sparkleOsc.connect(sparkleGain);
+        sparkleGain.connect(this.bgmGain);
+        sparkleOsc.start();
+
+        this.bgmOscillators.push({ osc: sparkleOsc, gain: sparkleGain });
+
+        // Island-style bass
+        const bassOsc = ctx.createOscillator();
+        const bassGain = ctx.createGain();
+
+        bassOsc.type = 'sine';
+        bassOsc.frequency.value = 146.83; // D3
+        bassGain.gain.value = 0;
+
+        bassOsc.connect(bassGain);
+        bassGain.connect(this.bgmGain);
+        bassOsc.start();
+
+        this.bgmOscillators.push({ osc: bassOsc, gain: bassGain });
+
+        let beatCount = 0;
+
+        // Tropical island rhythm
+        this.bgmInterval = setInterval(() => {
+            if (this.isMuted || !this.bgmGain) {
+                clearInterval(this.bgmInterval);
+                return;
+            }
+
+            beatCount++;
+            noteIndex = (noteIndex + 1) % tropicalMelody.length;
+            const currentNote = tropicalMelody[noteIndex];
+
+            // Marimba hit - warm and percussive
+            marimbaOsc.frequency.setValueAtTime(currentNote, ctx.currentTime);
+            marimbaGain.gain.cancelScheduledValues(ctx.currentTime);
+            marimbaGain.gain.setValueAtTime(0.18, ctx.currentTime);
+            marimbaGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.12);
+
+            // Sparkle on every 3rd note for shimmer effect
+            if (beatCount % 3 === 0) {
+                sparkleOsc.frequency.setValueAtTime(currentNote * 2, ctx.currentTime);
+                sparkleGain.gain.cancelScheduledValues(ctx.currentTime);
+                sparkleGain.gain.setValueAtTime(0.06, ctx.currentTime);
+                sparkleGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+            }
+
+            // Island rhythm bass (D3 and A3 alternating)
+            if (beatCount % 4 === 1) {
+                bassOsc.frequency.setValueAtTime(146.83, ctx.currentTime); // D3
+                bassGain.gain.cancelScheduledValues(ctx.currentTime);
+                bassGain.gain.setValueAtTime(0.14, ctx.currentTime);
+                bassGain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.1);
+            } else if (beatCount % 4 === 3) {
+                bassOsc.frequency.setValueAtTime(220, ctx.currentTime); // A3
+                bassGain.gain.cancelScheduledValues(ctx.currentTime);
+                bassGain.gain.setValueAtTime(0.1, ctx.currentTime);
+                bassGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.08);
+            }
+        }, 160); // 160ms per note - relaxed tropical tempo
+    }
+
+    /**
+     * Level Mode music - cheerful, pleasant melody (happy puzzle vibe)
+     */
+    playLevelMusic(ctx) {
+        // Happy melody (C Major scale - cheerful, like xylophone)
+        // Pattern: C-E-G-E-C-G-E-C (playful and pleasant)
+        const happyNotes = [523.25, 659.25, 783.99, 659.25, 523.25, 783.99, 659.25, 523.25]; // C5, E5, G5...
+        let noteIndex = 0;
+
+        // Soft bell/xylophone-like oscillator
+        const melodyOsc = ctx.createOscillator();
+        const melodyGain = ctx.createGain();
+
+        melodyOsc.type = 'sine'; // Soft sine wave
+        melodyOsc.frequency.value = happyNotes[0];
+        melodyGain.gain.value = 0;
+
+        melodyOsc.connect(melodyGain);
+        melodyGain.connect(this.bgmGain);
+        melodyOsc.start();
+
+        this.bgmOscillators.push({ osc: melodyOsc, gain: melodyGain });
+
+        // Play happy melody pattern
+        this.bgmInterval = setInterval(() => {
+            if (this.isMuted || !this.bgmGain) {
+                clearInterval(this.bgmInterval);
+                return;
+            }
+
+            noteIndex = (noteIndex + 1) % happyNotes.length;
+            melodyOsc.frequency.setValueAtTime(happyNotes[noteIndex], ctx.currentTime);
+
+            // Bell-like envelope (quick attack, gentle decay)
+            melodyGain.gain.cancelScheduledValues(ctx.currentTime);
+            melodyGain.gain.setValueAtTime(0.12, ctx.currentTime);
+            melodyGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.4);
+        }, 500); // 500ms per note - cheerful tempo but not rushed
     }
 
     /**
      * Stop background music
      */
     stopBGM() {
+        // Clear the arpeggio interval if running
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+
+        if (this.bgm) {
+            try {
+                this.bgm.stop();
+                this.bgm.destroy();
+            } catch (e) {
+                // Already stopped
+            }
+            this.bgm = null;
+        }
+
+        // Also stop procedural BGM if any
         if (this.bgmOscillators) {
             this.bgmOscillators.forEach(({ osc }) => {
                 try {
                     osc.stop();
-                } catch (e) {
-                    // Already stopped
-                }
+                } catch (e) { }
             });
             this.bgmOscillators = [];
         }
         if (this.bgmGain) {
-            this.bgmGain.disconnect();
+            try {
+                this.bgmGain.disconnect();
+            } catch (e) { }
             this.bgmGain = null;
         }
-        this.bgm = null;
     }
 
     /**
@@ -533,6 +694,12 @@ class SoundManager {
         this.bgmVolume = Math.max(0, Math.min(1, volume));
         localStorage.setItem('mixue_bgm_volume', this.bgmVolume);
 
+        // Update Phaser BGM volume
+        if (this.bgm && this.bgm.setVolume) {
+            this.bgm.setVolume(this.bgmVolume);
+        }
+
+        // Update procedural BGM volume (if any)
         if (this.bgmGain) {
             this.bgmGain.gain.value = this.bgmVolume;
         }
@@ -552,6 +719,9 @@ let soundManager = null;
 function getSoundManager(scene) {
     if (!soundManager) {
         soundManager = new SoundManager(scene);
+    } else {
+        // Always update scene reference so we can read gameMode correctly
+        soundManager.scene = scene;
     }
     return soundManager;
 }

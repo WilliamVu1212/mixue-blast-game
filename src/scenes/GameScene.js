@@ -8,7 +8,27 @@ class GameScene extends Phaser.Scene {
         super({ key: 'GameScene' });
     }
 
+    init(data) {
+        // Receive game mode from MenuScene ('level' or 'timer')
+        this.gameMode = data?.gameMode || 'level';
+    }
+
     create() {
+        this.gameEnded = false;
+
+        // Mode-specific setup
+        if (this.gameMode === 'timer') {
+            // Timer Mode: 60 seconds, unlimited moves, highest score wins
+            this.timeRemaining = 60;
+            this.currentLevel = 0; // No levels in timer mode
+            this.levelMoves = 999; // Unlimited moves
+        } else {
+            // Level Mode: Get current level from SaveManager
+            this.currentLevel = saveManager.getCurrentLevel();
+            this.levelTargets = saveManager.getLevelTargets(this.currentLevel);
+            this.levelMoves = saveManager.getLevelMoves(this.currentLevel);
+        }
+
         // Initialize Particle Manager
         this.particles = new ParticleManager(this);
 
@@ -24,11 +44,16 @@ class GameScene extends Phaser.Scene {
         this.createUI();
 
         // Tạo board và pass sound manager
-        this.board = new Board(this);
+        this.board = new Board(this, this.levelMoves);
         this.board.initialize();
 
         // Lắng nghe events từ board
         this.setupEventListeners();
+
+        // Start timer for Timer Mode
+        if (this.gameMode === 'timer') {
+            this.startTimer();
+        }
     }
 
     /**
@@ -78,37 +103,74 @@ class GameScene extends Phaser.Scene {
             fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // Moves display
-        this.movesText = this.add.text(380, 80, 'LƯỢT', {
-            fontSize: '14px',
-            fontFamily: 'Arial',
-            color: '#FFD700'
-        }).setOrigin(0.5);
+        // Right side: Timer or Moves depending on mode
+        if (this.gameMode === 'timer') {
+            // Timer Mode UI
+            this.movesText = this.add.text(380, 80, '⏱️ THỜI GIAN', {
+                fontSize: '14px',
+                fontFamily: 'Arial',
+                color: '#FF6B00'
+            }).setOrigin(0.5);
 
-        this.movesValue = this.add.text(380, 110, CONSTANTS.GAME.INITIAL_MOVES.toString(), {
-            fontSize: '28px',
-            fontFamily: 'Arial',
-            color: '#FFFFFF',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
+            this.movesValue = this.add.text(380, 110, this.timeRemaining.toString(), {
+                fontSize: '28px',
+                fontFamily: 'Arial',
+                color: '#FF6B00',
+                fontStyle: 'bold'
+            }).setOrigin(0.5);
 
-        // Level display
-        this.add.text(centerX, 70, '🧊 LEVEL 1 🧊', {
-            fontSize: '20px',
-            fontFamily: 'Arial',
-            color: '#FFFFFF',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
+            // Mode title
+            this.add.text(centerX, 70, '⏱️ TIMER MODE ⏱️', {
+                fontSize: '20px',
+                fontFamily: 'Arial',
+                color: '#FF6B00',
+                fontStyle: 'bold'
+            }).setOrigin(0.5);
 
-        // Target score
-        this.add.text(centerX, 105, `Mục tiêu: ${CONSTANTS.GAME.TARGET_SCORE_BASE}`, {
-            fontSize: '14px',
-            fontFamily: 'Arial',
-            color: '#FFD700'
-        }).setOrigin(0.5);
+            // Description
+            this.add.text(centerX, 105, 'Ghi điểm cao nhất trong 60 giây!', {
+                fontSize: '14px',
+                fontFamily: 'Arial',
+                color: '#FFD700'
+            }).setOrigin(0.5);
+        } else {
+            // Level Mode UI
+            this.movesText = this.add.text(380, 80, 'LƯỢT', {
+                fontSize: '14px',
+                fontFamily: 'Arial',
+                color: '#FFD700'
+            }).setOrigin(0.5);
 
-        // Progress bar
-        this.createProgressBar(centerX, 150);
+            this.movesValue = this.add.text(380, 110, this.levelMoves.toString(), {
+                fontSize: '28px',
+                fontFamily: 'Arial',
+                color: '#FFFFFF',
+                fontStyle: 'bold'
+            }).setOrigin(0.5);
+
+            // Level display
+            this.add.text(centerX, 70, `🧊 LEVEL ${this.currentLevel} 🧊`, {
+                fontSize: '20px',
+                fontFamily: 'Arial',
+                color: '#FFFFFF',
+                fontStyle: 'bold'
+            }).setOrigin(0.5);
+
+            // Target score
+            this.add.text(centerX, 105, `Mục tiêu: ${this.levelTargets.target}`, {
+                fontSize: '14px',
+                fontFamily: 'Arial',
+                color: '#FFD700'
+            }).setOrigin(0.5);
+        }
+
+        // Progress bar (only for Level Mode)
+        if (this.gameMode === 'level') {
+            this.createProgressBar(centerX, 150);
+        }
+
+        // Combo meter (shows current combo multiplier)
+        this.createComboMeter();
 
         // Mute button
         this.createMuteButton();
@@ -136,7 +198,9 @@ class GameScene extends Phaser.Scene {
     }
 
     updateProgressBar(score) {
-        const targetScore = CONSTANTS.GAME.TARGET_SCORE_BASE;
+        if (this.gameMode === 'timer') return; // No progress bar in timer mode
+
+        const targetScore = this.levelTargets?.target || CONSTANTS.GAME.TARGET_SCORE_BASE;
         const progress = Math.min(score / targetScore, 1);
         const bgWidth = 300;
         const centerX = this.cameras.main.width / 2;
@@ -152,12 +216,137 @@ class GameScene extends Phaser.Scene {
         );
     }
 
+    /**
+     * Create combo meter UI - shows current combo multiplier
+     */
+    createComboMeter() {
+        const centerX = this.cameras.main.width / 2;
+        const bottomY = this.cameras.main.height - 95;
+
+        // Combo container (initially hidden until combo starts)
+        this.comboContainer = this.add.container(centerX, bottomY);
+        this.comboContainer.setAlpha(0);
+
+        // Background
+        const comboBg = this.add.graphics();
+        comboBg.fillStyle(0x000000, 0.7);
+        comboBg.fillRoundedRect(-80, -20, 160, 40, 20);
+        this.comboContainer.add(comboBg);
+
+        // Combo text
+        this.comboText = this.add.text(0, 0, '🔥 COMBO x1.0', {
+            fontSize: '18px',
+            fontFamily: 'Arial',
+            color: '#FFD700',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        this.comboContainer.add(this.comboText);
+
+        // Glow effect
+        this.comboGlow = this.add.graphics();
+        this.comboContainer.add(this.comboGlow);
+        this.comboContainer.sendToBack(this.comboGlow);
+    }
+
+    /**
+     * Update combo meter with current combo level
+     */
+    updateComboMeter(cascadeCount, multiplier) {
+        if (!this.comboContainer) return;
+
+        if (cascadeCount > 1) {
+            // Show combo meter
+            this.comboContainer.setAlpha(1);
+
+            // Update text with rainbow color based on combo level
+            const colors = ['#FFFFFF', '#FFD700', '#FF6B6B', '#6BCB77', '#4D96FF', '#9B59B6'];
+            const colorIndex = Math.min(cascadeCount - 1, colors.length - 1);
+
+            this.comboText.setText(`🔥 COMBO x${multiplier.toFixed(1)}`);
+            this.comboText.setColor(colors[colorIndex]);
+
+            // Pulse animation
+            this.tweens.add({
+                targets: this.comboContainer,
+                scaleX: 1.15,
+                scaleY: 1.15,
+                duration: 100,
+                yoyo: true,
+                ease: 'Quad.easeOut'
+            });
+
+            // Update glow based on combo level
+            this.comboGlow.clear();
+            const glowColors = [0xFFD700, 0xFF6B6B, 0x4D96FF, 0x9B59B6, 0x00FF00];
+            const glowColor = glowColors[Math.min(cascadeCount - 2, glowColors.length - 1)];
+            this.comboGlow.fillStyle(glowColor, 0.3);
+            this.comboGlow.fillCircle(0, 0, 50 + cascadeCount * 10);
+
+        } else {
+            // Fade out combo meter when combo ends
+            this.tweens.add({
+                targets: this.comboContainer,
+                alpha: 0,
+                duration: 500,
+                ease: 'Quad.easeOut'
+            });
+        }
+    }
+
+    startTimer() {
+        // Update timer every second
+        this.timerEvent = this.time.addEvent({
+            delay: 1000,
+            callback: () => {
+                if (this.gameEnded) return;
+
+                this.timeRemaining--;
+                this.movesValue.setText(this.timeRemaining.toString());
+
+                // Warning when time is low
+                if (this.timeRemaining <= 10) {
+                    this.movesValue.setColor('#FF0000');
+                    // Pulse animation
+                    this.tweens.add({
+                        targets: this.movesValue,
+                        scaleX: 1.2,
+                        scaleY: 1.2,
+                        duration: 100,
+                        yoyo: true
+                    });
+                }
+
+                // Time's up!
+                if (this.timeRemaining <= 0) {
+                    this.timerEvent.remove();
+                    this.endTimerMode();
+                }
+            },
+            repeat: 59 // 60 seconds
+        });
+    }
+
+    endTimerMode() {
+        if (this.gameEnded) return;
+        this.gameEnded = true;
+        this.board.isProcessing = true;
+
+        // Play time's up sound
+        if (this.soundManager) {
+            this.soundManager.play('sfx_lose');
+        }
+
+        this.time.delayedCall(500, () => {
+            this.showTimerModeResults();
+        });
+    }
+
     createMuteButton() {
         const isMuted = this.soundManager ? this.soundManager.getMuted() : false;
 
-        // Mute button background - moved up to stay in viewport
-        this.muteBtn = this.add.text(this.cameras.main.width - 50, 765, isMuted ? '🔇' : '🔊', {
-            fontSize: '28px'
+        // Mute button - positioned in bottom panel area
+        this.muteBtn = this.add.text(this.cameras.main.width - 60, 680, isMuted ? '🔇' : '🔊', {
+            fontSize: '24px'
         });
         this.muteBtn.setInteractive({ useHandCursor: true });
         this.muteBtn.setDepth(50);
@@ -174,22 +363,53 @@ class GameScene extends Phaser.Scene {
         this.muteBtn.on('pointerout', () => this.muteBtn.setScale(1));
     }
 
-
     createBackButton() {
-        const backBtn = this.add.text(30, 765, '← Menu', {
+        // Bottom button panel background - moved up to be visible
+        const bottomPanel = this.add.graphics();
+        bottomPanel.fillStyle(0x000000, 0.5);
+        bottomPanel.fillRoundedRect(20, 655, this.cameras.main.width - 40, 50, 12);
+        bottomPanel.setDepth(40);
+
+        // Menu button (left side)
+        const menuBtn = this.add.text(90, 680, '🏠 Menu', {
             fontSize: '16px',
             fontFamily: 'Arial',
-            color: '#FFFFFF'
-        });
-        backBtn.setInteractive({ useHandCursor: true });
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        menuBtn.setInteractive({ useHandCursor: true });
+        menuBtn.setDepth(50);
 
-        backBtn.on('pointerover', () => backBtn.setColor('#FFD700'));
-        backBtn.on('pointerout', () => backBtn.setColor('#FFFFFF'));
-        backBtn.on('pointerdown', () => {
+        menuBtn.on('pointerover', () => menuBtn.setColor('#FFD700'));
+        menuBtn.on('pointerout', () => menuBtn.setColor('#FFFFFF'));
+        menuBtn.on('pointerdown', () => {
             if (this.soundManager) {
                 this.soundManager.play('sfx_button');
             }
+            // Save current level before going back
+            saveManager.setCurrentLevel(this.currentLevel);
             this.scene.start('MenuScene');
+        });
+
+        // Restart button (center) - RESET to Level 1
+        const restartBtn = this.add.text(this.cameras.main.width / 2, 680, '🔄 Chơi lại', {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        restartBtn.setInteractive({ useHandCursor: true });
+        restartBtn.setDepth(50);
+
+        restartBtn.on('pointerover', () => restartBtn.setColor('#FFD700'));
+        restartBtn.on('pointerout', () => restartBtn.setColor('#FFFFFF'));
+        restartBtn.on('pointerdown', () => {
+            if (this.soundManager) {
+                this.soundManager.play('sfx_button');
+            }
+            // Reset to Level 1 - start fresh
+            saveManager.resetProgress();
+            this.scene.restart();
         });
     }
 
@@ -208,14 +428,16 @@ class GameScene extends Phaser.Scene {
                 yoyo: true
             });
 
-            // Kiểm tra win condition
-            if (score >= CONSTANTS.GAME.TARGET_SCORE_BASE) {
+            // Kiểm tra win condition - only in Level Mode
+            if (this.gameMode === 'level' && this.levelTargets && score >= this.levelTargets.target) {
                 this.checkWinCondition();
             }
         });
 
-        // Moves changed
+        // Moves changed - only relevant in Level Mode
         this.events.on('movesChanged', (moves) => {
+            if (this.gameMode === 'timer') return; // Timer mode doesn't use moves
+
             this.movesValue.setText(moves.toString());
 
             // Animation
@@ -245,6 +467,11 @@ class GameScene extends Phaser.Scene {
                 CONSTANTS.EFFECTS.POWERUP_SHAKE_DURATION
             );
         });
+
+        // Combo changed - update combo meter UI
+        this.events.on('comboChanged', (cascadeCount, multiplier) => {
+            this.updateComboMeter(cascadeCount, multiplier);
+        });
     }
 
     checkWinCondition() {
@@ -262,7 +489,7 @@ class GameScene extends Phaser.Scene {
 
         // Đợi cascade hoàn thành
         this.time.delayedCall(1000, () => {
-            if (this.board.getScore() < CONSTANTS.GAME.TARGET_SCORE_BASE) {
+            if (this.board.getScore() < this.levelTargets.target) {
                 this.gameEnded = true;
                 this.showGameOver(false);
             }
@@ -270,6 +497,14 @@ class GameScene extends Phaser.Scene {
     }
 
     showGameOver(isWin) {
+        const finalScore = this.board.getScore();
+        let result = null;
+
+        // Save progress if won
+        if (isWin) {
+            result = saveManager.completeLevel(this.currentLevel, finalScore);
+        }
+
         // Play win/lose sound
         if (this.soundManager) {
             this.soundManager.play(isWin ? 'sfx_win' : 'sfx_lose');
@@ -287,54 +522,133 @@ class GameScene extends Phaser.Scene {
         // Panel
         const panel = this.add.graphics();
         panel.fillStyle(isWin ? 0x4CAF50 : 0xE60012, 1);
-        panel.fillRoundedRect(centerX - 150, centerY - 150, 300, 300, 20);
+        panel.fillRoundedRect(centerX - 160, centerY - 180, 320, 360, 20);
         panel.setDepth(101);
 
         // Title
-        const title = this.add.text(centerX, centerY - 80, isWin ? '🎉 TUYỆT VỜI! 🎉' : '😢 HẾT LƯỢT!', {
+        const title = this.add.text(centerX, centerY - 140, isWin ? '🎉 TUYỆT VỜI! 🎉' : '😢 HẾT LƯỢT!', {
             fontSize: '28px',
             fontFamily: 'Arial',
             color: '#FFFFFF',
             fontStyle: 'bold'
         }).setOrigin(0.5).setDepth(102);
 
+        // Level completed
+        if (isWin) {
+            this.add.text(centerX, centerY - 100, `Level ${this.currentLevel} Hoàn Thành!`, {
+                fontSize: '16px',
+                fontFamily: 'Arial',
+                color: '#FFD700'
+            }).setOrigin(0.5).setDepth(102);
+        }
+
+        // Stars display
+        if (isWin && result) {
+            const starsText = '⭐'.repeat(result.starsEarned) + '☆'.repeat(3 - result.starsEarned);
+            this.add.text(centerX, centerY - 60, starsText, {
+                fontSize: '36px'
+            }).setOrigin(0.5).setDepth(102);
+
+            // New high score indicator
+            if (result.isNewHighScore) {
+                this.add.text(centerX, centerY - 25, '🏆 KỶ LỤC MỚI!', {
+                    fontSize: '16px',
+                    fontFamily: 'Arial',
+                    color: '#FFD700',
+                    fontStyle: 'bold'
+                }).setOrigin(0.5).setDepth(102);
+            }
+        }
+
         // Score
-        this.add.text(centerX, centerY - 20, 'Điểm của bạn:', {
-            fontSize: '18px',
+        this.add.text(centerX, centerY + 5, 'Điểm của bạn:', {
+            fontSize: '16px',
             fontFamily: 'Arial',
             color: '#FFFFFF'
         }).setOrigin(0.5).setDepth(102);
 
-        this.add.text(centerX, centerY + 20, this.board.getScore().toString(), {
-            fontSize: '42px',
+        this.add.text(centerX, centerY + 40, finalScore.toString(), {
+            fontSize: '36px',
             fontFamily: 'Arial',
             color: '#FFD700',
             fontStyle: 'bold'
         }).setOrigin(0.5).setDepth(102);
 
-        // Retry button
-        const retryBg = this.add.graphics();
-        retryBg.fillStyle(0xFFD700, 1);
-        retryBg.fillRoundedRect(centerX - 80, centerY + 80, 160, 50, 25);
-        retryBg.setDepth(102);
+        // Buttons
+        if (isWin) {
+            // Next Level button
+            const nextBg = this.add.graphics();
+            nextBg.fillStyle(0xFFD700, 1);
+            nextBg.fillRoundedRect(centerX - 70, centerY + 80, 140, 45, 22);
+            nextBg.setDepth(102);
 
-        const retryText = this.add.text(centerX, centerY + 105, '🔄 CHƠI LẠI', {
-            fontSize: '20px',
-            fontFamily: 'Arial',
-            color: '#E60012',
-            fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(102);
+            const nextText = this.add.text(centerX, centerY + 102, '▶ TIẾP TỤC', {
+                fontSize: '18px',
+                fontFamily: 'Arial',
+                color: '#E60012',
+                fontStyle: 'bold'
+            }).setOrigin(0.5).setDepth(102);
 
-        const retryHit = this.add.rectangle(centerX, centerY + 105, 160, 50);
-        retryHit.setInteractive({ useHandCursor: true });
-        retryHit.setDepth(103);
+            const nextHit = this.add.rectangle(centerX, centerY + 102, 140, 45);
+            nextHit.setInteractive({ useHandCursor: true });
+            nextHit.setDepth(103);
 
-        retryHit.on('pointerdown', () => {
-            if (this.soundManager) {
-                this.soundManager.play('sfx_button');
-            }
-            this.scene.restart();
-        });
+            nextHit.on('pointerdown', () => {
+                if (this.soundManager) {
+                    this.soundManager.play('sfx_button');
+                }
+                this.scene.restart(); // Will load next level
+            });
+
+            // Menu button
+            const menuBtn = this.add.text(centerX, centerY + 145, '← Menu', {
+                fontSize: '16px',
+                fontFamily: 'Arial',
+                color: '#FFFFFF'
+            }).setOrigin(0.5).setDepth(102);
+            menuBtn.setInteractive({ useHandCursor: true });
+            menuBtn.on('pointerdown', () => {
+                this.scene.start('MenuScene');
+            });
+        } else {
+            // Retry button
+            const retryBg = this.add.graphics();
+            retryBg.fillStyle(0xFFD700, 1);
+            retryBg.fillRoundedRect(centerX - 70, centerY + 80, 140, 45, 22);
+            retryBg.setDepth(102);
+
+            const retryText = this.add.text(centerX, centerY + 102, '🔄 THỎ LẠI', {
+                fontSize: '18px',
+                fontFamily: 'Arial',
+                color: '#E60012',
+                fontStyle: 'bold'
+            }).setOrigin(0.5).setDepth(102);
+
+            const retryHit = this.add.rectangle(centerX, centerY + 102, 140, 45);
+            retryHit.setInteractive({ useHandCursor: true });
+            retryHit.setDepth(103);
+
+            retryHit.on('pointerdown', () => {
+                if (this.soundManager) {
+                    this.soundManager.play('sfx_button');
+                }
+                // Reset to current level before retry
+                saveManager.setCurrentLevel(this.currentLevel);
+                this.scene.restart();
+            });
+
+            // Menu button
+            const menuBtn = this.add.text(centerX, centerY + 145, '← Menu', {
+                fontSize: '16px',
+                fontFamily: 'Arial',
+                color: '#FFFFFF'
+            }).setOrigin(0.5).setDepth(102);
+            menuBtn.setInteractive({ useHandCursor: true });
+            menuBtn.on('pointerdown', () => {
+                saveManager.setCurrentLevel(this.currentLevel);
+                this.scene.start('MenuScene');
+            });
+        }
 
         // Confetti for win
         if (isWin) {
@@ -345,5 +659,112 @@ class GameScene extends Phaser.Scene {
     createConfetti() {
         // Use enhanced particle-based confetti
         this.particles.createWinConfetti();
+    }
+
+    showTimerModeResults() {
+        const finalScore = this.board.getScore();
+        const timerHighScore = saveManager.data.timerHighScore || 0;
+        const isNewHighScore = finalScore > timerHighScore;
+
+        // Save high score if new record
+        if (isNewHighScore) {
+            saveManager.data.timerHighScore = finalScore;
+            saveManager.save();
+        }
+
+        // Overlay
+        const overlay = this.add.graphics();
+        overlay.fillStyle(0x000000, 0.7);
+        overlay.fillRect(0, 0, this.cameras.main.width, this.cameras.main.height);
+        overlay.setDepth(100);
+
+        const centerX = this.cameras.main.width / 2;
+        const centerY = this.cameras.main.height / 2;
+
+        // Panel
+        const panel = this.add.graphics();
+        panel.fillStyle(0xFF6B00, 1);
+        panel.fillRoundedRect(centerX - 160, centerY - 180, 320, 360, 20);
+        panel.setDepth(101);
+
+        // Title
+        this.add.text(centerX, centerY - 140, '⏱️ HẾT GIỜ! ⏱️', {
+            fontSize: '28px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5).setDepth(102);
+
+        // Score label
+        this.add.text(centerX, centerY - 80, 'Điểm của bạn:', {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF'
+        }).setOrigin(0.5).setDepth(102);
+
+        // Final Score
+        this.add.text(centerX, centerY - 40, finalScore.toString(), {
+            fontSize: '48px',
+            fontFamily: 'Arial',
+            color: '#FFD700',
+            fontStyle: 'bold'
+        }).setOrigin(0.5).setDepth(102);
+
+        // New high score indicator
+        if (isNewHighScore) {
+            this.add.text(centerX, centerY + 10, '🏆 KỶ LỤC MỚI! 🏆', {
+                fontSize: '20px',
+                fontFamily: 'Arial',
+                color: '#FFD700',
+                fontStyle: 'bold'
+            }).setOrigin(0.5).setDepth(102);
+
+            // Confetti for new high score
+            this.createConfetti();
+        } else {
+            this.add.text(centerX, centerY + 10, `Kỷ lục: ${timerHighScore}`, {
+                fontSize: '16px',
+                fontFamily: 'Arial',
+                color: '#FFFFFF'
+            }).setOrigin(0.5).setDepth(102);
+        }
+
+        // Play Again button
+        const playAgainBg = this.add.graphics();
+        playAgainBg.fillStyle(0xFFD700, 1);
+        playAgainBg.fillRoundedRect(centerX - 70, centerY + 60, 140, 45, 22);
+        playAgainBg.setDepth(102);
+
+        this.add.text(centerX, centerY + 82, '🔄 CHƠI LẠI', {
+            fontSize: '18px',
+            fontFamily: 'Arial',
+            color: '#FF6B00',
+            fontStyle: 'bold'
+        }).setOrigin(0.5).setDepth(102);
+
+        const playAgainHit = this.add.rectangle(centerX, centerY + 82, 140, 45);
+        playAgainHit.setInteractive({ useHandCursor: true });
+        playAgainHit.setDepth(103);
+
+        playAgainHit.on('pointerdown', () => {
+            if (this.soundManager) {
+                this.soundManager.play('sfx_button');
+            }
+            this.scene.restart();
+        });
+
+        // Menu button
+        const menuBtn = this.add.text(centerX, centerY + 130, '🏠 Menu', {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF'
+        }).setOrigin(0.5).setDepth(102);
+        menuBtn.setInteractive({ useHandCursor: true });
+        menuBtn.on('pointerdown', () => {
+            if (this.soundManager) {
+                this.soundManager.play('sfx_button');
+            }
+            this.scene.start('MenuScene');
+        });
     }
 }

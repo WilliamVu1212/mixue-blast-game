@@ -62,12 +62,14 @@ const CONSTANTS = {
         POWERUP_BOMB: 350
     },
 
-    // Combo Multipliers
+    // Combo Multipliers (enhanced)
     COMBO: {
         CASCADE_1: 1.0,
         CASCADE_2: 1.5,
         CASCADE_3: 2.0,
-        CASCADE_4_PLUS: 2.5
+        CASCADE_4: 3.0,
+        CASCADE_5: 4.0,
+        CASCADE_6_PLUS: 5.0
     },
 
     // Game Settings

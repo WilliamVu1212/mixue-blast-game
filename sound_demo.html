@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Timer Mode Sound Demo - Mixue Blast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        .sound-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sound-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .sound-title {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .sound-emoji {
+            font-size: 1.5em;
+        }
+
+        .sound-description {
+            opacity: 0.9;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .sound-details {
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-right: 10px;
+        }
+
+        .btn-play {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-play:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #da190b;
+        }
+
+        .btn-select {
+            background: #FFD700;
+            color: #333;
+        }
+
+        .btn-select:hover {
+            background: #FFC107;
+            transform: scale(1.05);
+        }
+
+        .playing {
+            border: 3px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .stop-all {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .stop-all:hover {
+            background: #da190b;
+        }
+
+        .note {
+            text-align: center;
+            opacity: 0.8;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎵 Timer Mode Sound Demo</h1>
+        <p class="subtitle">Nghe thử 5 lựa chọn âm thanh cho chế độ Timer Mode</p>
+
+        <button class="stop-all" onclick="stopAll()">⏹️ Dừng tất cả âm thanh</button>
+
+        <!-- Option 1 -->
+        <div class="sound-card" id="card1">
+            <div class="sound-header">
+                <span class="sound-title">Option 1: Arcade Bouncy 🕹️</span>
+                <span class="sound-emoji">🎮</span>
+            </div>
+            <p class="sound-description">
+                Nhạc arcade kiểu game cổ điển với melody nhảy lên xuống, có harmony và bass bouncy.
+                Cảm giác như đang chơi game thùng!
+            </p>
+            <div class="sound-details">
+                <strong>Chi tiết:</strong> C Major pentatonic • 3 voices (melody + harmony + bass) • 150ms/note •
+                Pattern lên-xuống
+            </div>
+            <button class="btn btn-play" onclick="playSound(1)">▶️ Nghe thử</button>
+            <button class="btn btn-stop" onclick="stopSound(1)">⏹️ Dừng</button>
+        </div>
+
+        <!-- Option 2 -->
+        <div class="sound-card" id="card2">
+            <div class="sound-header">
+                <span class="sound-title">Option 2: Disco Funk 🪩</span>
+                <span class="sound-emoji">💃</span>
+            </div>
+            <p class="sound-description">
+                Nhạc disco sôi động với bass slap và melody funky. Tạo cảm giác party và năng lượng cao!
+            </p>
+            <div class="sound-details">
+                <strong>Chi tiết:</strong> G Major • Funky bass line • Syncopated rhythm • 130ms/beat
+            </div>
+            <button class="btn btn-play" onclick="playSound(2)">▶️ Nghe thử</button>
+            <button class="btn btn-stop" onclick="stopSound(2)">⏹️ Dừng</button>
+        </div>
+
+        <!-- Option 3 -->
+        <div class="sound-card" id="card3">
+            <div class="sound-header">
+                <span class="sound-title">Option 3: Chiptune 8-bit 👾</span>
+                <span class="sound-emoji">🎹</span>
+            </div>
+            <p class="sound-description">
+                Nhạc 8-bit retro như game NES/Gameboy. Vui nhộn, nostalgic và rất catchy!
+            </p>
+            <div class="sound-details">
+                <strong>Chi tiết:</strong> Square wave • Classic game melody • Pulse bass • 140ms/note
+            </div>
+            <button class="btn btn-play" onclick="playSound(3)">▶️ Nghe thử</button>
+            <button class="btn btn-stop" onclick="stopSound(3)">⏹️ Dừng</button>
+        </div>
+
+        <!-- Option 4 -->
+        <div class="sound-card" id="card4">
+            <div class="sound-header">
+                <span class="sound-title">Option 4: Happy Pop 🎤</span>
+                <span class="sound-emoji">🌟</span>
+            </div>
+            <p class="sound-description">
+                Nhạc pop vui tươi với melody đơn giản dễ nghe, hòa âm đẹp. Tươi sáng và lạc quan!
+            </p>
+            <div class="sound-details">
+                <strong>Chi tiết:</strong> F Major • Simple catchy melody • Warm harmonies • 180ms/note
+            </div>
+            <button class="btn btn-play" onclick="playSound(4)">▶️ Nghe thử</button>
+            <button class="btn btn-stop" onclick="stopSound(4)">⏹️ Dừng</button>
+        </div>
+
+        <!-- Option 5 -->
+        <div class="sound-card" id="card5">
+            <div class="sound-header">
+                <span class="sound-title">Option 5: Tropical Vibes 🌴</span>
+                <span class="sound-emoji">🏝️</span>
+            </div>
+            <p class="sound-description">
+                Nhạc tropical house nhẹ nhàng nhưng catchy với marimba-style melody. Vui vẻ và thư giãn!
+            </p>
+            <div class="sound-details">
+                <strong>Chi tiết:</strong> D Major • Marimba-like tones • Island rhythm • 160ms/note
+            </div>
+            <button class="btn btn-play" onclick="playSound(5)">▶️ Nghe thử</button>
+            <button class="btn btn-stop" onclick="stopSound(5)">⏹️ Dừng</button>
+        </div>
+
+        <div class="note">
+            💡 <strong>Gợi ý:</strong> Sau khi nghe thử, hãy cho tôi biết bạn thích option nào nhất (1-5) và tôi sẽ code
+            vào game!
+        </div>
+    </div>
+
+    <script>
+        let audioContext = null;
+        let currentSounds = {};
+
+        function getContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+
+        function stopAll() {
+            for (let key in currentSounds) {
+                stopSound(parseInt(key));
+            }
+            document.querySelectorAll('.sound-card').forEach(card => {
+                card.classList.remove('playing');
+            });
+        }
+
+        function stopSound(option) {
+            if (currentSounds[option]) {
+                currentSounds[option].forEach(item => {
+                    try { item.osc.stop(); } catch (e) { }
+                });
+                if (currentSounds[option].interval) {
+                    clearInterval(currentSounds[option].interval);
+                }
+                delete currentSounds[option];
+            }
+            document.getElementById('card' + option).classList.remove('playing');
+        }
+
+        function playSound(option) {
+            stopAll();
+            const ctx = getContext();
+            document.getElementById('card' + option).classList.add('playing');
+
+            switch (option) {
+                case 1: playArcadeBouncy(ctx); break;
+                case 2: playDiscoFunk(ctx); break;
+                case 3: playChiptune(ctx); break;
+                case 4: playHappyPop(ctx); break;
+                case 5: playTropicalVibes(ctx); break;
+            }
+        }
+
+        // Option 1: Arcade Bouncy
+        function playArcadeBouncy(ctx) {
+            const gain = ctx.createGain();
+            gain.gain.value = 0.3;
+            gain.connect(ctx.destination);
+
+            const happyMelody = [
+                523.25, 587.33, 659.25, 783.99,
+                783.99, 659.25, 587.33, 523.25,
+                659.25, 783.99, 880.00, 783.99,
+                523.25, 659.25, 523.25, 392.00
+            ];
+
+            const melodyOsc = ctx.createOscillator();
+            const melodyGain = ctx.createGain();
+            melodyOsc.type = 'sine';
+            melodyOsc.frequency.value = happyMelody[0];
+            melodyGain.gain.value = 0;
+            melodyOsc.connect(melodyGain);
+            melodyGain.connect(gain);
+            melodyOsc.start();
+
+            const harmonyOsc = ctx.createOscillator();
+            const harmonyGain = ctx.createGain();
+            harmonyOsc.type = 'sine';
+            harmonyOsc.frequency.value = happyMelody[0] * 1.25;
+            harmonyGain.gain.value = 0;
+            harmonyOsc.connect(harmonyGain);
+            harmonyGain.connect(gain);
+            harmonyOsc.start();
+
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'sine';
+            bassOsc.frequency.value = 130.81;
+            bassGain.gain.value = 0;
+            bassOsc.connect(bassGain);
+            bassGain.connect(gain);
+            bassOsc.start();
+
+            let noteIndex = 0;
+            let beatCount = 0;
+
+            const interval = setInterval(() => {
+                beatCount++;
+                noteIndex = (noteIndex + 1) % happyMelody.length;
+                const currentNote = happyMelody[noteIndex];
+
+                melodyOsc.frequency.setValueAtTime(currentNote, ctx.currentTime);
+                melodyGain.gain.setValueAtTime(0.18, ctx.currentTime);
+                melodyGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+
+                if (beatCount % 2 === 0) {
+                    harmonyOsc.frequency.setValueAtTime(currentNote * 1.25, ctx.currentTime);
+                    harmonyGain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    harmonyGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+                }
+
+                if (beatCount % 4 === 1 || beatCount % 4 === 3) {
+                    const bassNote = beatCount % 8 < 4 ? 130.81 : 164.81;
+                    bassOsc.frequency.setValueAtTime(bassNote, ctx.currentTime);
+                    bassGain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.12);
+                }
+            }, 150);
+
+            currentSounds[1] = [
+                { osc: melodyOsc }, { osc: harmonyOsc }, { osc: bassOsc }
+            ];
+            currentSounds[1].interval = interval;
+        }
+
+        // Option 2: Disco Funk
+        function playDiscoFunk(ctx) {
+            const gain = ctx.createGain();
+            gain.gain.value = 0.3;
+            gain.connect(ctx.destination);
+
+            const funkyMelody = [392, 440, 493.88, 587.33, 659.25, 587.33, 493.88, 440]; // G-A-B-D-E-D-B-A
+            const bassLine = [196, 196, 246.94, 246.94, 293.66, 293.66, 246.94, 196]; // G2-B2-D3
+
+            const melodyOsc = ctx.createOscillator();
+            const melodyGain = ctx.createGain();
+            melodyOsc.type = 'sawtooth';
+            melodyOsc.frequency.value = funkyMelody[0];
+            melodyGain.gain.value = 0;
+            melodyOsc.connect(melodyGain);
+            melodyGain.connect(gain);
+            melodyOsc.start();
+
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'triangle';
+            bassOsc.frequency.value = bassLine[0];
+            bassGain.gain.value = 0;
+            bassOsc.connect(bassGain);
+            bassGain.connect(gain);
+            bassOsc.start();
+
+            let noteIndex = 0;
+            let beatCount = 0;
+
+            const interval = setInterval(() => {
+                beatCount++;
+                noteIndex = (noteIndex + 1) % funkyMelody.length;
+
+                // Syncopated melody
+                if (beatCount % 2 === 1) {
+                    melodyOsc.frequency.setValueAtTime(funkyMelody[noteIndex], ctx.currentTime);
+                    melodyGain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    melodyGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.08);
+                }
+
+                // Funky bass on every beat
+                bassOsc.frequency.setValueAtTime(bassLine[noteIndex], ctx.currentTime);
+                bassGain.gain.setValueAtTime(0.2, ctx.currentTime);
+                bassGain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.1);
+
+            }, 130);
+
+            currentSounds[2] = [{ osc: melodyOsc }, { osc: bassOsc }];
+            currentSounds[2].interval = interval;
+        }
+
+        // Option 3: Chiptune 8-bit
+        function playChiptune(ctx) {
+            const gain = ctx.createGain();
+            gain.gain.value = 0.25;
+            gain.connect(ctx.destination);
+
+            // Classic game-like melody
+            const chipMelody = [
+                523.25, 659.25, 783.99, 1046.50, // C5-E5-G5-C6
+                987.77, 783.99, 659.25, 523.25,  // B5-G5-E5-C5
+                587.33, 739.99, 880.00, 1046.50, // D5-F#5-A5-C6
+                987.77, 880.00, 739.99, 587.33   // B5-A5-F#5-D5
+            ];
+
+            const melodyOsc = ctx.createOscillator();
+            const melodyGain = ctx.createGain();
+            melodyOsc.type = 'square'; // Classic 8-bit sound
+            melodyOsc.frequency.value = chipMelody[0];
+            melodyGain.gain.value = 0;
+            melodyOsc.connect(melodyGain);
+            melodyGain.connect(gain);
+            melodyOsc.start();
+
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'square';
+            bassOsc.frequency.value = 130.81;
+            bassGain.gain.value = 0;
+            bassOsc.connect(bassGain);
+            bassGain.connect(gain);
+            bassOsc.start();
+
+            let noteIndex = 0;
+            let beatCount = 0;
+
+            const interval = setInterval(() => {
+                beatCount++;
+                noteIndex = (noteIndex + 1) % chipMelody.length;
+
+                melodyOsc.frequency.setValueAtTime(chipMelody[noteIndex], ctx.currentTime);
+                melodyGain.gain.setValueAtTime(0.15, ctx.currentTime);
+                melodyGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.1);
+
+                // 8-bit style bass
+                if (beatCount % 2 === 0) {
+                    const bassNote = beatCount % 8 < 4 ? 130.81 : 146.83; // C3 or D3
+                    bassOsc.frequency.setValueAtTime(bassNote, ctx.currentTime);
+                    bassGain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.08);
+                }
+            }, 140);
+
+            currentSounds[3] = [{ osc: melodyOsc }, { osc: bassOsc }];
+            currentSounds[3].interval = interval;
+        }
+
+        // Option 4: Happy Pop
+        function playHappyPop(ctx) {
+            const gain = ctx.createGain();
+            gain.gain.value = 0.3;
+            gain.connect(ctx.destination);
+
+            // Simple catchy pop melody in F Major
+            const popMelody = [
+                349.23, 440, 523.25, 440, // F4-A4-C5-A4
+                349.23, 523.25, 587.33, 523.25, // F4-C5-D5-C5
+                440, 523.25, 698.46, 523.25, // A4-C5-F5-C5
+                587.33, 523.25, 440, 349.23  // D5-C5-A4-F4
+            ];
+
+            const melodyOsc = ctx.createOscillator();
+            const melodyGain = ctx.createGain();
+            melodyOsc.type = 'sine';
+            melodyOsc.frequency.value = popMelody[0];
+            melodyGain.gain.value = 0;
+            melodyOsc.connect(melodyGain);
+            melodyGain.connect(gain);
+            melodyOsc.start();
+
+            // Warm pad for harmony
+            const padOsc = ctx.createOscillator();
+            const padGain = ctx.createGain();
+            padOsc.type = 'sine';
+            padOsc.frequency.value = 261.63; // C4
+            padGain.gain.value = 0.06;
+            padOsc.connect(padGain);
+            padGain.connect(gain);
+            padOsc.start();
+
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'sine';
+            bassOsc.frequency.value = 87.31; // F2
+            bassGain.gain.value = 0;
+            bassOsc.connect(bassGain);
+            bassGain.connect(gain);
+            bassOsc.start();
+
+            let noteIndex = 0;
+            let beatCount = 0;
+
+            const interval = setInterval(() => {
+                beatCount++;
+                noteIndex = (noteIndex + 1) % popMelody.length;
+
+                melodyOsc.frequency.setValueAtTime(popMelody[noteIndex], ctx.currentTime);
+                melodyGain.gain.setValueAtTime(0.15, ctx.currentTime);
+                melodyGain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.15);
+
+                // Bass on beats
+                if (beatCount % 4 === 1) {
+                    bassOsc.frequency.setValueAtTime(87.31, ctx.currentTime); // F2
+                    bassGain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.15);
+                } else if (beatCount % 4 === 3) {
+                    bassOsc.frequency.setValueAtTime(130.81, ctx.currentTime); // C3
+                    bassGain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.12);
+                }
+            }, 180);
+
+            currentSounds[4] = [{ osc: melodyOsc }, { osc: padOsc }, { osc: bassOsc }];
+            currentSounds[4].interval = interval;
+        }
+
+        // Option 5: Tropical Vibes
+        function playTropicalVibes(ctx) {
+            const gain = ctx.createGain();
+            gain.gain.value = 0.3;
+            gain.connect(ctx.destination);
+
+            // Marimba-style tropical melody in D Major
+            const tropicalMelody = [
+                587.33, 659.25, 739.99, 880, // D5-E5-F#5-A5
+                739.99, 659.25, 587.33, 493.88, // F#5-E5-D5-B4
+                659.25, 739.99, 880, 987.77, // E5-F#5-A5-B5
+                880, 739.99, 659.25, 587.33  // A5-F#5-E5-D5
+            ];
+
+            // Main marimba-like voice
+            const marimbaOsc = ctx.createOscillator();
+            const marimbaGain = ctx.createGain();
+            marimbaOsc.type = 'sine';
+            marimbaOsc.frequency.value = tropicalMelody[0];
+            marimbaGain.gain.value = 0;
+            marimbaOsc.connect(marimbaGain);
+            marimbaGain.connect(gain);
+            marimbaOsc.start();
+
+            // High sparkle
+            const sparkleOsc = ctx.createOscillator();
+            const sparkleGain = ctx.createGain();
+            sparkleOsc.type = 'sine';
+            sparkleOsc.frequency.value = tropicalMelody[0] * 2;
+            sparkleGain.gain.value = 0;
+            sparkleOsc.connect(sparkleGain);
+            sparkleGain.connect(gain);
+            sparkleOsc.start();
+
+            // Island bass
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'sine';
+            bassOsc.frequency.value = 146.83; // D3
+            bassGain.gain.value = 0;
+            bassOsc.connect(bassGain);
+            bassGain.connect(gain);
+            bassOsc.start();
+
+            let noteIndex = 0;
+            let beatCount = 0;
+
+            const interval = setInterval(() => {
+                beatCount++;
+                noteIndex = (noteIndex + 1) % tropicalMelody.length;
+                const currentNote = tropicalMelody[noteIndex];
+
+                // Marimba hit
+                marimbaOsc.frequency.setValueAtTime(currentNote, ctx.currentTime);
+                marimbaGain.gain.setValueAtTime(0.18, ctx.currentTime);
+                marimbaGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.12);
+
+                // Sparkle on some notes
+                if (beatCount % 3 === 0) {
+                    sparkleOsc.frequency.setValueAtTime(currentNote * 2, ctx.currentTime);
+                    sparkleGain.gain.setValueAtTime(0.06, ctx.currentTime);
+                    sparkleGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+                }
+
+                // Island rhythm bass
+                if (beatCount % 4 === 1) {
+                    bassOsc.frequency.setValueAtTime(146.83, ctx.currentTime); // D3
+                    bassGain.gain.setValueAtTime(0.14, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.1);
+                } else if (beatCount % 4 === 3) {
+                    bassOsc.frequency.setValueAtTime(220, ctx.currentTime); // A3
+                    bassGain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    bassGain.gain.exponentialRampToValueAtTime(0.02, ctx.currentTime + 0.08);
+                }
+            }, 160);
+
+            currentSounds[5] = [{ osc: marimbaOsc }, { osc: sparkleOsc }, { osc: bassOsc }];
+            currentSounds[5].interval = interval;
+        }
+    </script>
+</body>
+
+</html>

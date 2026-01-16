@@ -23,11 +23,14 @@ class MenuScene extends Phaser.Scene {
         // Logo / Title
         this.createTitle(centerX, 150);
 
+        // High Score & Level Display - moved down to avoid overlap
+        this.createStatsPanel(centerX, 270);
+
         // Animated mascot preview
-        this.createMascotPreview(centerX, centerY - 50);
+        this.createMascotPreview(centerX, centerY - 30);
 
         // Play button
-        this.createPlayButton(centerX, centerY + 150);
+        this.createPlayButton(centerX, centerY + 170);
 
         // Footer
         this.add.text(centerX, this.cameras.main.height - 50, 'Made with ❄️ by Mixue', {
@@ -35,6 +38,41 @@ class MenuScene extends Phaser.Scene {
             fontFamily: 'Arial',
             color: '#FFFFFF'
         }).setOrigin(0.5).setAlpha(0.7);
+    }
+
+    createStatsPanel(x, y) {
+        const highScore = saveManager.getHighScore();
+        const currentLevel = saveManager.getCurrentLevel();
+        const totalStars = saveManager.getTotalStars();
+
+        // Stats background panel
+        const panel = this.add.graphics();
+        panel.fillStyle(0x000000, 0.4);
+        panel.fillRoundedRect(x - 150, y - 25, 300, 50, 12);
+
+        // High Score
+        this.add.text(x - 100, y, `🏆 ${highScore}`, {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFD700',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        // Current Level
+        this.add.text(x, y, `📍 Level ${currentLevel}`, {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        // Total Stars
+        this.add.text(x + 100, y, `⭐ ${totalStars}`, {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFD700',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
     }
 
     createBackground() {
@@ -121,75 +159,111 @@ class MenuScene extends Phaser.Scene {
     }
 
     createMascotPreview(x, y) {
-        // Container cho các mascot tiles
+        // Container cho các mascot tiles - larger and clearer
         const tileKeys = ['mixue_normal', 'mixue_angry', 'mixue_sad', 'mixue_love', 'mixue_cool'];
-        const spacing = 55;
+        const iconSize = 70; // Larger for clarity
+        const spacing = 80; // More spacing
         const startX = x - (tileKeys.length - 1) * spacing / 2;
 
         tileKeys.forEach((key, index) => {
-            let tile;
+            const posX = startX + index * spacing;
+
+            // Create container for proper scaling
+            const container = this.add.container(posX, y);
+
+            // White circular background with gold border
+            const bgRadius = iconSize / 2 + 8;
+            const bg = this.add.graphics();
+            bg.fillStyle(0xFFFFFF, 1);
+            bg.fillCircle(0, 0, bgRadius);
+            bg.lineStyle(3, 0xFFD700, 1);
+            bg.strokeCircle(0, 0, bgRadius);
+            container.add(bg);
 
             if (this.textures.exists(key)) {
-                tile = this.add.image(startX + index * spacing, y, key);
-                tile.setDisplaySize(45, 45);
-
-                // Save the target scale values BEFORE setting to 0
-                const targetScaleX = tile.scaleX;
-                const targetScaleY = tile.scaleY;
-
-                // Start invisible, then animate to target scale
-                tile.setScale(0);
-                this.tweens.add({
-                    targets: tile,
-                    scaleX: targetScaleX,
-                    scaleY: targetScaleY,
-                    duration: 300,
-                    delay: index * 80,
-                    ease: 'Back.easeOut'
-                });
+                const tile = this.add.image(0, 0, key);
+                tile.setDisplaySize(iconSize, iconSize);
+                container.add(tile);
             } else {
                 // Fallback với colored circle
                 const colors = [0x4CAF50, 0xF44336, 0x2196F3, 0xE91E63, 0x9C27B0];
-                const graphics = this.add.graphics();
-                graphics.fillStyle(colors[index], 1);
-                graphics.fillCircle(startX + index * spacing, y, 22);
-                // Graphics don't need animation
+                const fallback = this.add.graphics();
+                fallback.fillStyle(colors[index], 1);
+                fallback.fillCircle(0, 0, iconSize / 2);
+                container.add(fallback);
             }
+
+            // Entrance animation
+            container.setScale(0);
+            this.tweens.add({
+                targets: container,
+                scaleX: 1,
+                scaleY: 1,
+                duration: 400,
+                delay: index * 100,
+                ease: 'Back.easeOut'
+            });
         });
     }
 
 
 
     createPlayButton(x, y) {
+        // Mode selection title
+        this.add.text(x, y - 60, 'Chọn chế độ chơi:', {
+            fontSize: '16px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        // Level Mode Button (left)
+        this.createModeButton(x - 105, y, '📊 Level Mode', 'level', 0x4CAF50);
+
+        // Timer Mode Button (right)
+        this.createModeButton(x + 105, y, '⏱️ Timer Mode', 'timer', 0xFF6B00);
+    }
+
+    createModeButton(x, y, text, mode, color) {
         // Button background
         const buttonBg = this.add.graphics();
-        buttonBg.fillStyle(0xFFD700, 1);
-        buttonBg.fillRoundedRect(x - 100, y - 30, 200, 60, 30);
+        buttonBg.fillStyle(color, 1);
+        buttonBg.fillRoundedRect(x - 95, y - 28, 190, 56, 28);
 
         // Button shadow
         const buttonShadow = this.add.graphics();
         buttonShadow.fillStyle(0x000000, 0.3);
-        buttonShadow.fillRoundedRect(x - 97, y - 27, 200, 60, 30);
+        buttonShadow.fillRoundedRect(x - 92, y - 25, 190, 56, 28);
         buttonShadow.setDepth(-1);
 
         // Button text
-        const buttonText = this.add.text(x, y, '▶ CHƠI NGAY', {
-            fontSize: '24px',
+        const buttonText = this.add.text(x, y, text, {
+            fontSize: '16px',
             fontFamily: 'Arial',
-            color: '#E60012',
+            color: '#FFFFFF',
             fontStyle: 'bold'
         }).setOrigin(0.5);
 
+        // Mode description
+        const desc = mode === 'level'
+            ? 'Vượt qua các level'
+            : 'Chơi trong 60 giây';
+        this.add.text(x, y + 40, desc, {
+            fontSize: '12px',
+            fontFamily: 'Arial',
+            color: '#FFFFFF'
+        }).setOrigin(0.5).setAlpha(0.8);
+
         // Interactive zone
-        const hitArea = this.add.rectangle(x, y, 200, 60);
+        const hitArea = this.add.rectangle(x, y, 190, 56);
         hitArea.setInteractive({ useHandCursor: true });
 
         // Hover effects
         hitArea.on('pointerover', () => {
             this.tweens.add({
                 targets: [buttonBg, buttonText],
-                scaleX: 1.1,
-                scaleY: 1.1,
+                scaleX: 1.05,
+                scaleY: 1.05,
                 duration: 100
             });
         });
@@ -205,7 +279,6 @@ class MenuScene extends Phaser.Scene {
 
         // Click handler
         hitArea.on('pointerdown', () => {
-            // Play button click sound
             if (this.sound && this.sound.play) {
                 this.sound.play('sfx_button');
             }
@@ -216,16 +289,17 @@ class MenuScene extends Phaser.Scene {
                 duration: 50,
                 yoyo: true,
                 onComplete: () => {
-                    this.scene.start('GameScene');
+                    // Pass game mode to GameScene
+                    this.scene.start('GameScene', { gameMode: mode });
                 }
             });
         });
 
-        // Pulse animation
+        // Subtle pulse animation
         this.tweens.add({
             targets: buttonBg,
-            alpha: { from: 1, to: 0.8 },
-            duration: 800,
+            alpha: { from: 1, to: 0.85 },
+            duration: 1000,
             yoyo: true,
             repeat: -1,
             ease: 'Sine.easeInOut'

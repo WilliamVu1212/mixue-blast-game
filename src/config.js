@@ -24,7 +24,8 @@ const GameConfig = {
     scene: [], // Scenes will be added in main.js
     render: {
         pixelArt: false,
-        antialias: true,
-        roundPixels: true
+        antialias: false, // Disable to prevent blur when scaling
+        roundPixels: true,
+        powerPreference: 'high-performance'
     }
 };

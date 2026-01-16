@@ -39,6 +39,18 @@ class Tile extends Phaser.GameObjects.Container {
         const key = CONSTANTS.TILE_KEYS[this.tileType];
         const textureKey = `mixue_${key}`;
 
+        // Add light cell background for better visibility
+        this.cellBg = this.scene.add.graphics();
+        this.cellBg.fillStyle(0xFFFFFF, 0.95);
+        this.cellBg.fillRoundedRect(
+            -CONSTANTS.GRID.CELL_SIZE / 2 + 2,
+            -CONSTANTS.GRID.CELL_SIZE / 2 + 2,
+            CONSTANTS.GRID.CELL_SIZE - 4,
+            CONSTANTS.GRID.CELL_SIZE - 4,
+            8
+        );
+        this.add(this.cellBg);
+
         // Kiểm tra xem texture có tồn tại không
         if (this.scene.textures.exists(textureKey)) {
             // Sử dụng sprite từ asset
@@ -90,20 +102,11 @@ class Tile extends Phaser.GameObjects.Container {
 
     /**
      * Start subtle idle breathing animation
+     * DISABLED - users found it distracting
      */
     startIdleAnimation() {
-        // Random delay to stagger animations across tiles
-        const delay = Phaser.Math.Between(0, 1000);
-
-        this.idleTween = this.scene.tweens.add({
-            targets: this,
-            y: this.baseY - 2,
-            duration: 1500 + Phaser.Math.Between(0, 500),
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
-            delay: delay
-        });
+        // Animation disabled to reduce visual noise
+        // Original: tiles moved up/down 2px in a breathing pattern
     }
 
     /**
