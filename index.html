@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="Mixue Blast - Game Match-3 với theme Mixue Snow King">
+    <title>Mixue Blast - Match 3 Game</title>
+    <link rel="stylesheet" href="styles/game.css">
+</head>
+
+<body>
+    <div id="game-container"></div>
+
+    <!-- Phaser 3.70.0 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+
+    <!-- Game Configuration -->
+    <script src="src/config.js"></script>
+
+    <!-- Utilities -->
+    <script src="src/utils/Constants.js"></script>
+    <script src="src/utils/MatchFinder.js"></script>
+    <script src="src/utils/ParticleManager.js"></script>
+    <script src="src/utils/SoundManager.js"></script>
+
+    <!-- Game Objects -->
+    <script src="src/objects/Tile.js"></script>
+    <script src="src/objects/Board.js"></script>
+
+    <!-- Scenes -->
+    <script src="src/scenes/BootScene.js"></script>
+    <script src="src/scenes/MenuScene.js"></script>
+    <script src="src/scenes/GameScene.js"></script>
+
+    <!-- Main Entry Point -->
+    <script src="src/main.js"></script>
+</body>
+
+</html>
