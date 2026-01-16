@@ -12,6 +12,9 @@ class MenuScene extends Phaser.Scene {
         const centerX = this.cameras.main.width / 2;
         const centerY = this.cameras.main.height / 2;
 
+        // Initialize Theme Manager
+        this.themeManager = getThemeManager();
+
         // Initialize Sound Manager and start menu BGM
         this.sound = getSoundManager(this);
         this.sound.init();
@@ -21,19 +24,22 @@ class MenuScene extends Phaser.Scene {
         this.createBackground();
 
         // Logo / Title
-        this.createTitle(centerX, 150);
+        this.createTitle(centerX, 100);
 
-        // High Score & Level Display - moved down to avoid overlap
-        this.createStatsPanel(centerX, 270);
+        // Theme Selector (moved down to avoid overlap)
+        this.createThemeSelector(centerX, 230);
+
+        // High Score & Level Display
+        this.createStatsPanel(centerX, 310);
 
         // Animated mascot preview
-        this.createMascotPreview(centerX, centerY - 30);
+        this.createMascotPreview(centerX, centerY + 40);
 
         // Play button
-        this.createPlayButton(centerX, centerY + 170);
+        this.createPlayButton(centerX, centerY + 230);
 
         // Footer
-        this.add.text(centerX, this.cameras.main.height - 50, 'Made with ❄️ by Mixue', {
+        this.add.text(centerX, this.cameras.main.height - 30, 'Made with ❄️ by Mixue', {
             fontSize: '14px',
             fontFamily: 'Arial',
             color: '#FFFFFF'
@@ -74,6 +80,150 @@ class MenuScene extends Phaser.Scene {
             fontStyle: 'bold'
         }).setOrigin(0.5);
     }
+
+    /**
+     * Create theme selector buttons
+     */
+    createThemeSelector(x, y) {
+        // Title
+        this.add.text(x, y - 30, '🎨 Chọn Theme:', {
+            fontSize: '14px',
+            fontFamily: 'Arial',
+            color: '#FFD700'
+        }).setOrigin(0.5);
+
+        // Panel background
+        const panel = this.add.graphics();
+        panel.fillStyle(0x000000, 0.4);
+        panel.fillRoundedRect(x - 160, y - 10, 320, 50, 12);
+
+        // Theme buttons
+        const themes = this.themeManager.getAvailableThemes();
+        const buttonWidth = 70;
+        const startX = x - ((themes.length - 1) * buttonWidth) / 2;
+        const currentTheme = this.themeManager.getCurrentTheme();
+
+        this.themeButtons = [];
+
+        themes.forEach((theme, index) => {
+            const btnX = startX + index * buttonWidth;
+            const btnY = y + 12;
+
+            // Button container
+            const container = this.add.container(btnX, btnY);
+
+            // Button background
+            const isSelected = theme.key === currentTheme;
+            const bg = this.add.graphics();
+            bg.fillStyle(isSelected ? 0xFFD700 : 0x333333, 1);
+            bg.fillRoundedRect(-28, -20, 56, 40, 8);
+            if (isSelected) {
+                bg.lineStyle(2, 0xFFFFFF, 1);
+                bg.strokeRoundedRect(-28, -20, 56, 40, 8);
+            }
+            container.add(bg);
+
+            // Theme icon
+            const icon = this.add.text(0, -2, theme.icon, {
+                fontSize: '22px'
+            }).setOrigin(0.5);
+            container.add(icon);
+
+            // Theme name
+            const name = this.add.text(0, 18, theme.name, {
+                fontSize: '9px',
+                fontFamily: 'Arial',
+                color: isSelected ? '#000000' : '#FFFFFF'
+            }).setOrigin(0.5);
+            container.add(name);
+
+            // Make interactive
+            const hitArea = this.add.rectangle(0, 0, 56, 40, 0xffffff, 0);
+            hitArea.setInteractive({ useHandCursor: true });
+            container.add(hitArea);
+
+            hitArea.on('pointerover', () => {
+                if (theme.key !== this.themeManager.getCurrentTheme()) {
+                    container.setScale(1.1);
+                }
+            });
+
+            hitArea.on('pointerout', () => {
+                container.setScale(1);
+            });
+
+            hitArea.on('pointerdown', () => {
+                this.selectTheme(theme.key);
+            });
+
+            this.themeButtons.push({
+                container,
+                bg,
+                name,
+                themeKey: theme.key
+            });
+        });
+    }
+
+    /**
+     * Handle theme selection
+     */
+    selectTheme(themeKey) {
+        if (this.themeManager.setTheme(themeKey)) {
+            // Play sound
+            if (this.sound) {
+                this.sound.play('sfx_select');
+            }
+
+            // Update button visuals
+            this.themeButtons.forEach(btn => {
+                const isSelected = btn.themeKey === themeKey;
+                btn.bg.clear();
+                btn.bg.fillStyle(isSelected ? 0xFFD700 : 0x333333, 1);
+                btn.bg.fillRoundedRect(-28, -20, 56, 40, 8);
+                if (isSelected) {
+                    btn.bg.lineStyle(2, 0xFFFFFF, 1);
+                    btn.bg.strokeRoundedRect(-28, -20, 56, 40, 8);
+                }
+                btn.name.setColor(isSelected ? '#000000' : '#FFFFFF');
+
+                // Bounce animation for selected
+                if (isSelected) {
+                    this.tweens.add({
+                        targets: btn.container,
+                        scaleX: 1.2,
+                        scaleY: 1.2,
+                        duration: 100,
+                        yoyo: true
+                    });
+                }
+            });
+
+            // Update mascot preview
+            this.updateMascotPreview();
+        }
+    }
+
+    /**
+     * Update mascot preview with current theme
+     */
+    updateMascotPreview() {
+        if (this.mascotContainers) {
+            const tileKeys = this.themeManager.getTileKeys();
+            this.mascotContainers.forEach((container, index) => {
+                const children = container.getAll();
+                children.forEach(child => {
+                    if (child.type === 'Image') {
+                        const newKey = tileKeys[index];
+                        if (this.textures.exists(newKey)) {
+                            child.setTexture(newKey);
+                        }
+                    }
+                });
+            });
+        }
+    }
+
 
     createBackground() {
         // Gradient từ đỏ đậm đến đỏ nhạt
@@ -159,11 +309,16 @@ class MenuScene extends Phaser.Scene {
     }
 
     createMascotPreview(x, y) {
-        // Container cho các mascot tiles - larger and clearer
-        const tileKeys = ['mixue_normal', 'mixue_angry', 'mixue_sad', 'mixue_love', 'mixue_cool'];
-        const iconSize = 70; // Larger for clarity
-        const spacing = 80; // More spacing
+        // Get tile keys from ThemeManager (supports themed tiles)
+        const tileKeys = this.themeManager ? this.themeManager.getTileKeys() :
+            ['mixue_normal', 'mixue_angry', 'mixue_sad', 'mixue_love', 'mixue_cool'];
+
+        const iconSize = 70;
+        const spacing = 80;
         const startX = x - (tileKeys.length - 1) * spacing / 2;
+
+        // Store containers for theme switching
+        this.mascotContainers = [];
 
         tileKeys.forEach((key, index) => {
             const posX = startX + index * spacing;
@@ -203,6 +358,8 @@ class MenuScene extends Phaser.Scene {
                 delay: index * 100,
                 ease: 'Back.easeOut'
             });
+
+            this.mascotContainers.push(container);
         });
     }
 

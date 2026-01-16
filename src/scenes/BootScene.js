@@ -12,16 +12,52 @@ class BootScene extends Phaser.Scene {
         // Hiển thị loading UI
         this.createLoadingUI();
 
-        // Load tile assets
+        // =====================
+        // DEFAULT THEME ASSETS
+        // =====================
         this.load.image('mixue_normal', 'assets/images/tiles/mixue_normal.png');
         this.load.image('mixue_angry', 'assets/images/tiles/mixue_angry.png');
         this.load.image('mixue_sad', 'assets/images/tiles/mixue_sad.png');
         this.load.image('mixue_love', 'assets/images/tiles/mixue_love.png');
         this.load.image('mixue_cool', 'assets/images/tiles/mixue_cool.png');
-
-        // Load power-ups
         this.load.image('powerup_cone', 'assets/images/tiles/powerup_cone.png');
         this.load.image('powerup_boba', 'assets/images/tiles/powerup_boba.png');
+
+        // =====================
+        // TẾT THEME ASSETS 🧧
+        // =====================
+        this.load.image('tet_normal', 'assets/images/themes/tet/tet_normal.png');
+        this.load.image('tet_angry', 'assets/images/themes/tet/tet_angry.png');
+        this.load.image('tet_sad', 'assets/images/themes/tet/tet_sad.png');
+        this.load.image('tet_love', 'assets/images/themes/tet/tet_love.png');
+        this.load.image('tet_cool', 'assets/images/themes/tet/tet_cool.png');
+        this.load.image('tet_powerup_cone', 'assets/images/themes/tet/tet_powerup_cone.png');
+        this.load.image('tet_powerup_boba', 'assets/images/themes/tet/tet_powerup_boba.png');
+        this.load.image('tet_background', 'assets/images/themes/tet/tet_background.png');
+
+        // =====================
+        // NOEL THEME ASSETS 🎄
+        // =====================
+        this.load.image('noel_normal', 'assets/images/themes/noel/noel_normal.png');
+        this.load.image('noel_angry', 'assets/images/themes/noel/noel_angry.png');
+        this.load.image('noel_sad', 'assets/images/themes/noel/noel_sad.png');
+        this.load.image('noel_love', 'assets/images/themes/noel/noel_love.png');
+        this.load.image('noel_cool', 'assets/images/themes/noel/noel_cool.png');
+        this.load.image('noel_powerup_cone', 'assets/images/themes/noel/noel_powerup_cone.png');
+        this.load.image('noel_powerup_boba', 'assets/images/themes/noel/noel_powerup_boba.png');
+        this.load.image('noel_background', 'assets/images/themes/noel/noel_background.png');
+
+        // =====================
+        // HALLOWEEN THEME ASSETS 🎃
+        // =====================
+        this.load.image('halloween_normal', 'assets/images/themes/halloween/halloween_normal.png');
+        this.load.image('halloween_angry', 'assets/images/themes/halloween/halloween_angry.png');
+        this.load.image('halloween_sad', 'assets/images/themes/halloween/halloween_sad.png');
+        this.load.image('halloween_love', 'assets/images/themes/halloween/halloween_love.png');
+        this.load.image('halloween_cool', 'assets/images/themes/halloween/halloween_cool.png');
+        this.load.image('halloween_powerup_cone', 'assets/images/themes/halloween/halloween_powerup_cone.png');
+        this.load.image('halloween_powerup_boba', 'assets/images/themes/halloween/halloween_powerup_boba.png');
+        this.load.image('halloween_background', 'assets/images/themes/halloween/halloween_background.png');
 
         // Load background music (royalty-free from opengameart.org via CDN)
         // Menu BGM: Calm, relaxing tune

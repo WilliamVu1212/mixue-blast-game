@@ -36,8 +36,16 @@ class Tile extends Phaser.GameObjects.Container {
     }
 
     createTileVisual() {
-        const key = CONSTANTS.TILE_KEYS[this.tileType];
-        const textureKey = `mixue_${key}`;
+        // Get texture key from ThemeManager (supports themed tiles)
+        const themeManager = typeof getThemeManager !== 'undefined' ? getThemeManager() : null;
+        let textureKey;
+
+        if (themeManager) {
+            textureKey = themeManager.getTileKey(this.tileType);
+        } else {
+            const key = CONSTANTS.TILE_KEYS[this.tileType];
+            textureKey = `mixue_${key}`;
+        }
 
         // Add light cell background for better visibility
         this.cellBg = this.scene.add.graphics();
@@ -58,6 +66,7 @@ class Tile extends Phaser.GameObjects.Container {
             this.sprite.setDisplaySize(CONSTANTS.GRID.CELL_SIZE - 4, CONSTANTS.GRID.CELL_SIZE - 4);
         } else {
             // Fallback: Sử dụng placeholder (colored rectangle)
+            const key = CONSTANTS.TILE_KEYS[this.tileType];
             const color = CONSTANTS.PLACEHOLDER_COLORS[key];
             this.sprite = this.scene.add.graphics();
             this.sprite.fillStyle(color, 1);
